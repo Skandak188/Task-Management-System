@@ -1,74 +1,170 @@
 # TMS4 Backend
 
-FastAPI backend for a team task-management system. Python 3.13+, PostgreSQL, SQLAlchemy 2.x and Alembic.
+A Task Management System backend built with **FastAPI, SQLAlchemy, PostgreSQL, and Alembic**.
 
-## Setup
+## Tech Stack
+
+- Python 3.13+
+- FastAPI
+- SQLAlchemy 2.x
+- PostgreSQL 17
+- Alembic
+- Pydantic Settings
+- uv
+- Docker & Docker Compose
+
+## Project Structure
+
+```text
+backend/
+├── alembic/
+│   └── versions/
+├── src/
+│   └── tms/
+│       ├── cli/
+│       ├── controllers/
+│       ├── core/
+│       ├── database/
+│       ├── models/
+│       ├── repositories/
+│       ├── schemas/
+│       └── services/
+├── tests/
+├── Dockerfile
+├── compose.yaml
+├── pyproject.toml
+├── uv.lock
+└── .env.example
+```
+
+## Getting Started
+
+### 1. Clone the repository
 
 ```bash
-cd backend
+git clone https://github.com/Skandak188/Task-Management-System.git
+cd Task-Management-System/backend
+```
+
+### 2. Configure environment variables
+
+Create a `.env` file using `.env.example` as a template.
+
+```bash
 cp .env.example .env
-# Edit DATABASE_URL, SECRET_KEY, ALLOWED_EMAIL_DOMAIN and SMTP settings and `CORS_ORIGINS`.
+```
+
+Update the values in `.env`, including:
+
+- PostgreSQL credentials
+- Secret key
+- Email/SMTP configuration
+- Allowed email domain
+
+Never commit your actual `.env` file.
+
+### 3. Run with Docker
+
+Make sure Docker and Docker Compose are installed.
+
+```bash
+docker compose up --build -d
+```
+
+The API will be available at:
+
+- API: http://localhost:8000
+- Swagger documentation: http://localhost:8000/docs
+
+Docker Compose starts PostgreSQL and the API. Database migrations are applied when the API container starts.
+
+### 4. Create the first Superadmin
+
+After the containers are running:
+
+```bash
+docker compose exec -it api python -m tms.cli.create_superadmin
+```
+
+Follow the prompts to create the initial Superadmin account.
+
+This command should only be run by a trusted administrator. Public registration cannot create Superadmin accounts.
+
+## Running Without Docker
+
+From the `backend` directory:
+
+```bash
 uv sync
+```
+
+Configure `.env` with a PostgreSQL database that is accessible from your machine.
+
+Apply migrations:
+
+```bash
 uv run alembic upgrade head
+```
+
+Start the development server:
+
+```bash
 uv run uvicorn tms.main:app --reload
 ```
 
-Open `http://127.0.0.1:8000/docs` for the API.
-
-## First Manager
-
-Public registration cannot create Managers. After migrations, provision the first Manager from a trusted terminal:
+Create the initial Superadmin:
 
 ```bash
-uv run python scripts/create_manager.py
+uv run python -m tms.cli.create_superadmin
 ```
 
-Keep this script restricted to trusted operators. Do not expose it as an HTTP endpoint.
+## Main Features
 
-## Registration and access
+- User registration and email verification
+- Role-based access control
+- Superadmin and Manager administration
+- Epic, Feature, and Story management
+- Task creation, assignment, reassignment, and status tracking
+- Task activity history
+- Sprint management and Story sprint history
+- Threaded task discussions and attachments
+- Tags and pull request links
+- Progress tracking and dashboards
 
-1. A person registers with a company email address.
-2. They verify the emailed one-time code.
-3. Their account remains inactive and role-less (`registration_status=pending`).
-4. A Manager assigns `developer` or `lead` using `PATCH /users/{user_id}/role?new_role=developer`.
-5. Only then can the account log in.
+## Database Migrations
 
-Managers are provisioned separately. A public user cannot self-select a role.
-
-## Main API groups
-
-- `/auth`: register, verify email, resend OTP, login.
-- `/users`: user list, recent registrations, role assignment and deactivation.
-- `/work-items`: Epic / Feature / Story CRUD and filtering.
-- `/sprints`: Sprint CRUD; Stories are assigned by `PATCH /work-items/{id}` with `sprint_id`.
-- `/tasks`: task CRUD, assignment, status, activity and effective status.
-- `/tasks/{id}/comments` and `/comments/{id}`: threaded discussions.
-- `/tasks/{id}/prs`: PR links.
-- `/tags` and `/tasks/{id}/tags`: tag management.
-- `/comments/{id}/attachments`: attachment upload/list; `/attachments/{id}` delete.
-- `/work-items/{id}/progress`: aggregate progress; `/work-items/{id}/sprint-history`: sprint movement history.
-- `/dashboards/summary`: role-scoped task summary; Managers can also use `/dashboards/employees` and `/dashboards/employees/{user_id}` for employee summaries.
-
-Priority values are 1 (low), 2 (normal), and 3 (high). Attachment upload accepts JPEG, PNG, GIF, WebP, PDF and plain text, up to 10 MiB per file. Files are stored under `backend/uploads/discussions`; mount that directory on persistent private storage in production and serve files only through an authenticated download endpoint (not a public static mount).
-
-## Important implementation notes
-
-- WorkItem hierarchy is Epic → Feature → Story; Task belongs to Story.
-- A Story can only use a Sprint belonging to its Epic.
-- WorkItem moves are cycle-checked and Story Sprint changes are recorded in `story_sprint_history`.
-- Story/Feature/Epic progress is derived from descendant task progress; a work item without tasks reports 0.
-- Task effective status is computed as completed, overdue, in-progress or pending.
-- The API is synchronous SQLAlchemy and uses request-scoped database sessions.
-
-## Verification
-
-Run these checks after installing the declared dependencies:
+Create a migration:
 
 ```bash
-uv run python -m compileall -q src scripts
-uv run --with pytest pytest -q
+uv run alembic revision --autogenerate -m "describe your change"
+```
+
+Apply migrations:
+
+```bash
+uv run alembic upgrade head
+```
+
+Check migration status:
+
+```bash
 uv run alembic current
-uv run alembic check
 ```
 
-The included smoke test uses an isolated SQLite database and exercises a core API workflow. It does not verify PostgreSQL-specific behaviour, SMTP delivery, or production file persistence. Before deployment, run the tests against a disposable PostgreSQL database and verify SMTP and private persistent attachment storage in the target environment.
+## Running Tests
+
+```bash
+uv run --with pytest pytest
+```
+
+Use a disposable test database when running tests that interact with PostgreSQL.
+
+## Production Notes
+
+- Use strong, unique secrets and database credentials.
+- Configure SMTP with valid credentials.
+- Use HTTPS through a reverse proxy.
+- Persist PostgreSQL data and uploaded files.
+- Back up the database and uploaded files.
+- Do not expose PostgreSQL directly to the public internet.
+- Do not commit secrets, local databases, or uploaded files.
