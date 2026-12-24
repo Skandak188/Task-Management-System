@@ -15,15 +15,32 @@ uv run uvicorn tms.main:app --reload
 
 Open `http://127.0.0.1:8000/docs` for the API.
 
-## First Manager
+## Initial Superadmin
 
-Public registration cannot create Managers. After migrations, provision the first Manager from a trusted terminal:
+Public registration cannot create Superadmins. The first Superadmin must be provisioned manually by a trusted operator.
+
+After configuring the environment and applying database migrations, run:
 
 ```bash
+uv run python -m tms.cli.create_superadmin
+```
+
+For Docker deployments, run:
+
+```bash
+docker compose exec -it api python -m tms.cli.create_superadmin
+```
+
+The CLI securely prompts for the Superadmin's details and creates the account in the configured database.
+
+After logging in, the Superadmin can manage users and assign roles, including creating Managers.
+
+Keep this CLI restricted to trusted operators. Never expose Superadmin provisioning as a public HTTP endpoint.
 uv run python scripts/create_manager.py
 ```
 
 Keep this script restricted to trusted operators. Do not expose it as an HTTP endpoint.
+
 
 ## Registration and access
 
