@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Virtual environments
+.venv/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Databases and uploads
+*.db
+*.sqlite
+*.sqlite3
+uploads/
+
+# Generated files
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.dist/
+
+# Editor / OS
+.DS_Store
+.vscode/
